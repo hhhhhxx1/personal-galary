@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pro Gallery — App Experience</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* =================== THEME =================== */
+    :root{
+      --bg:#0A0F14;            /* app background */
+      --surface:#111824;        /* cards */
+      --surface-2:#0D141E;      /* modal */
+      --text:#EAF1F7;           /* main text */
+      --muted:#9DB0C2;          /* secondary */
+      --outline:rgba(255,255,255,.08);
+      --glow1:#6EA8FF;          /* left gradient */
+      --glow2:#A06BFF;          /* right gradient */
+      --danger:#ff5b7f;         /* errors */
+      --success:#2ecc71;
+      --radius-xl:22px;
+      --radius:18px;
+      --radius-md:14px;
+      --radius-sm:12px;
+      --shadow:0 10px 40px rgba(0,0,0,.35);
+      --trans:220ms cubic-bezier(.2,.8,.2,1);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; color:var(--text); font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial; letter-spacing:.2px;
+      background:
+        radial-gradient(1200px 1200px at 80% -10%, rgba(160,107,255,.08), transparent 60%),
+        radial-gradient(1200px 1200px at -10% 120%, rgba(110,168,255,.08), transparent 60%),
+        var(--bg);
+    }
+
+    /* =================== TOP APP BAR =================== */
+    .topbar{position:sticky; top:0; z-index:1000; backdrop-filter:saturate(140%) blur(10px); background:rgba(8,12,18,.6); border-bottom:1px solid var(--outline)}
+    .nav{max-width:1200px; margin:0 auto; padding:14px 18px; display:flex; align-items:center; gap:14px}
+    .brand{display:flex; align-items:center; gap:12px; font-weight:800; letter-spacing:.3px}
+    .logo{width:36px; height:36px; border-radius:12px; background:conic-gradient(from 210deg, var(--glow1), var(--glow2)); box-shadow:0 10px 28px rgba(110,168,255,.35), 0 12px 32px rgba(160,107,255,.25)}
+    .spacer{flex:1}
+
+    .btn{appearance:none; border:1px solid transparent; cursor:pointer; font-weight:700; padding:10px 14px; border-radius:999px; transition:transform var(--trans), filter var(--trans), box-shadow var(--trans)}
+    .btn.primary{color:#0A0F14; background:linear-gradient(135deg,var(--glow1),var(--glow2)); box-shadow:var(--shadow)}
+    .btn.soft{background:#1A2332; color:var(--text); border-color:var(--outline)}
+    .btn.ghost{background:transparent; color:var(--text); border-color:var(--outline)}
+    .btn:hover{transform:translateY(-2px)}
+
+    .wrap{max-width:1200px; margin:26px auto; padding:0 18px 80px}
+
+    /* =================== TABS =================== */
+    .tabs{display:flex; gap:8px; padding:10px; background:rgba(255,255,255,.02); border:1px solid var(--outline); border-radius:var(--radius-xl)}
+    .tab{padding:10px 14px; border-radius:999px; font-weight:700; color:var(--muted); cursor:pointer; border:1px solid transparent}
+    .tab.active{color:#0A0F14; background:linear-gradient(135deg,var(--glow1),var(--glow2));}
+
+    /* =================== SECTIONS (UPLOAD + GALLERY) =================== */
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border:1px solid var(--outline); border-radius:var(--radius-xl); box-shadow:var(--shadow)}
+
+    .upload{margin-top:16px}
+    .upload .pane{display:none}
+    .upload .pane.active{display:block}
+    .dropzone{margin-top:14px; padding:28px; border:2px dashed rgba(255,255,255,.18); border-radius:var(--radius-xl); background:rgba(255,255,255,.02); display:flex; gap:14px; flex-direction:column; align-items:center; justify-content:center; text-align:center; transition:transform var(--trans), background var(--trans), border-color var(--trans)}
+    .dropzone:hover{background:rgba(255,255,255,.04)}
+    .dropzone.dragover{transform:scale(1.01); background:rgba(110,168,255,.08); border-color:var(--glow1)}
+    .dz-actions{display:flex; gap:10px; flex-wrap:wrap; justify-content:center}
+    input[type="file"]{display:none}
+
+    /* Floating action button (mobile app feel) */
+    .fab{position:fixed; right:22px; bottom:22px; z-index:900; border:none; padding:16px 18px; border-radius:999px; font-weight:800; color:#0A0F14; background:linear-gradient(135deg,var(--glow1),var(--glow2)); box-shadow:0 10px 30px rgba(0,0,0,.45); cursor:pointer; transition:transform var(--trans)}
+    .fab:hover{transform:translateY(-2px) scale(1.02)}
+
+    /* =================== GALLERY =================== */
+    .gallery{margin-top:18px}
+    .gallery .pane{display:none}
+    .gallery .pane.active{display:block}
+    .grid{padding:18px; display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:16px}
+    .tile{position:relative; overflow:hidden; border-radius:var(--radius); background:var(--surface); border:1px solid var(--outline); box-shadow:var(--shadow); transform:translateY(6px); opacity:0; animation:fadeUp .5s var(--trans) forwards}
+    .tile img, .tile video{display:block; width:100%; height:180px; object-fit:cover; filter:brightness(.92); transition:transform .35s ease, filter .35s ease}
+    .tile:hover img, .tile:hover video{transform:scale(1.06); filter:brightness(1)}
+    .meta{display:flex; align-items:center; justify-content:space-between; padding:10px 12px; color:var(--muted)}
+    .chip{padding:6px 10px; border-radius:999px; font-weight:700; font-size:.75rem; background:rgba(255,255,255,.06); border:1px solid var(--outline); color:var(--text)}
+    .tile .actions{position:absolute; top:10px; right:10px; display:flex; gap:8px}
+    .icon-btn{background:rgba(0,0,0,.45); backdrop-filter:blur(6px); color:#fff; border:1px solid var(--outline); border-radius:999px; padding:6px 10px; font-weight:800; cursor:pointer; transition:transform var(--trans)}
+    .icon-btn:hover{transform:translateY(-2px)}
+
+    @keyframes fadeUp{to{opacity:1; transform:translateY(0)}}
+
+    /* =================== LIGHTBOX / VIDEOBOX =================== */
+    .overlay{position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:1200; background:rgba(0,0,0,.55); backdrop-filter: blur(10px) saturate(120%)}
+    .overlay.show{display:flex}
+    .viewer{width:min(92vw, 980px); max-height:86vh; border-radius:24px; overflow:hidden; background:var(--surface-2); border:1px solid var(--outline); box-shadow:0 30px 80px rgba(0,0,0,.6); transform:scale(.96); opacity:0; animation:pop .2s ease forwards}
+    @keyframes pop{to{transform:scale(1); opacity:1}}
+    .viewer img, .viewer video{display:block; width:100%; height:auto; background:black}
+    .viewer .top{display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-bottom:1px solid var(--outline); color:var(--muted)}
+
+    /* =================== AUTH MODALS =================== */
+    .modal{position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:1500; background:rgba(3,6,10,.55); backdrop-filter: blur(10px)}
+    .modal.show{display:flex}
+    .sheet{width:min(92vw, 460px); background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)); border:1px solid var(--outline); border-radius:26px; box-shadow:0 30px 80px rgba(0,0,0,.65); transform:translateY(22px) scale(.98); opacity:0; animation:enter .24s var(--trans) forwards}
+    @keyframes enter{to{transform:translateY(0) scale(1); opacity:1}}
+    .sheet header{padding:18px 18px 8px; font-weight:800; font-size:1.25rem}
+    .sheet .body{padding:0 18px 18px}
+    .field{display:flex; flex-direction:column; gap:8px; margin-top:12px}
+    .field label{color:var(--muted); font-weight:700; font-size:.9rem}
+    .input{padding:12px 14px; border-radius:16px; border:1px solid rgba(255,255,255,.12); background:#0F171F; color:var(--text); outline:none; transition:border var(--trans), box-shadow var(--trans)}
+    .input:focus{border-color:var(--glow1); box-shadow:0 0 0 5px rgba(110,168,255,.16)}
+    .helper{color:var(--muted); font-size:.85rem}
+    .error{margin-top:10px; color:#fff; background:linear-gradient(135deg, #ff6a88, #ff99ac); padding:10px 12px; border-radius:12px; display:none}
+    .error.show{display:block; animation:fadeUp .2s ease forwards}
+    .sheet .actions{display:flex; justify-content:flex-end; gap:10px; margin-top:16px}
+
+    /* =================== UTILITIES =================== */
+    .row{display:flex; gap:10px; align-items:center}
+    .muted{color:var(--muted)}
+    .center{text-align:center}
+    .hidden{display:none !important}
+    .footer{opacity:.65; text-align:center; font-size:.9rem; margin-top:26px}
+  </style>
+</head>
+<body>
+  <!-- ======= App Bar ======= -->
+  <div class="topbar">
+    <div class="nav">
+      <div class="brand"><div class="logo"></div><div>Personal Gallery</div></div>
+      <div class="spacer"></div>
+      <button id="signupBtn" class="btn ghost">Signup</button>
+      <button id="loginBtn" class="btn soft">Login</button>
+      <button id="logoutBtn" class="btn hidden">Logout</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- ======= Upload Section ======= -->
+    <div class="card">
+      <div style="padding:14px 14px 0">
+        <div class="tabs" id="uploadTabs">
+          <button class="tab active" data-key="photo">Photos</button>
+          <button class="tab" data-key="video">Videos</button>
+          <button class="tab" data-key="doc">Documents</button>
+        </div>
+      </div>
+      <div class="upload" style="padding:0 18px 18px">
+        <div id="loginNotice" class="center muted">Login/Signup karke upload kar sakte ho. 😉</div>
+
+        <div id="u-photo" class="pane active">
+          <div class="dropzone" data-accept="image/*">
+            <div class="muted">Drag & Drop Photos yaha, ya</div>
+            <div class="dz-actions">
+              <label class="btn primary" for="file-photo">Choose Photos</label>
+              <input id="file-photo" type="file" accept="image/*" multiple />
+            </div>
+            <div class="helper">Supported: JPG/PNG/WebP • </div>
+          </div>
+        </div>
+
+        <div id="u-video" class="pane">
+          <div class="dropzone" data-accept="video/*">
+            <div class="muted">Drag & Drop Videos yaha, ya</div>
+            <div class="dz-actions">
+              <label class="btn primary" for="file-video">Choose Videos</label>
+              <input id="file-video" type="file" accept="video/*" multiple />
+            </div>
+            <div class="helper">Short clips best. Bade files LocalStorage me zyada space lete hain.</div>
+          </div>
+        </div>
+
+        <div id="u-doc" class="pane">
+          <div class="dropzone" data-accept=".pdf,.doc,.docx,.txt,.ppt,.pptx,.xls,.xlsx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+            <div class="muted">Drag & Drop Documents yaha, ya</div>
+            <div class="dz-actions">
+              <label class="btn primary" for="file-doc">Choose Documents</label>
+              <input id="file-doc" type="file" multiple />
+            </div>
+            <div class="helper">PDF preview best; baaki files download link se open karo.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======= Galleries ======= -->
+    <div class="card" style="margin-top:18px">
+      <div style="padding:14px 14px 0">
+        <div class="tabs" id="galleryTabs">
+          <button class="tab active" data-key="photo">Photos</button>
+          <button class="tab" data-key="video">Videos</button>
+          <button class="tab" data-key="doc">Documents</button>
+        </div>
+      </div>
+
+      <div class="gallery">
+        <div id="g-photo" class="pane active"><div id="grid-photos" class="grid"></div></div>
+        <div id="g-video" class="pane"><div id="grid-videos" class="grid"></div></div>
+        <div id="g-doc" class="pane"><div id="grid-docs" class="grid" style="grid-template-columns:repeat(auto-fill, minmax(260px,1fr))"></div></div>
+      </div>
+    </div>
+
+    <div class="footer">Creat this website to save your important photos and videos.</div>
+  </div>
+
+  <!-- ======= FAB (quick upload for current tab) ======= -->
+  <button id="fab" class="fab">＋ Upload</button>
+
+  <!-- ======= Image Lightbox ======= -->
+  <div id="overlayImg" class="overlay">
+    <div class="viewer">
+      <div class="top"><span class="muted">Image</span><button id="closeImg" class="btn soft">Close</button></div>
+      <img id="imgView" alt="preview" />
+    </div>
+  </div>
+
+  <!-- ======= Video Box ======= -->
+  <div id="overlayVid" class="overlay">
+    <div class="viewer">
+      <div class="top"><span class="muted">Video</span><button id="closeVid" class="btn soft">Close</button></div>
+      <video id="vidView" controls></video>
+    </div>
+  </div>
+
+  <!-- ======= Signup Modal ======= -->
+  <div id="modalSignup" class="modal">
+    <div class="sheet">
+      <header>Signup</header>
+      <div class="body">
+        <div class="field"><label>Username ya Gmail</label><input id="su-user" class="input" placeholder="e.g. user@example.com" /></div>
+        <div class="field"><label>Password (exact 6 letters)</label><input id="su-pass" class="input" type="password" maxlength="6" placeholder="abcdef" /><div class="helper">Sirf A–Z/a–z letters, exactly 6.</div></div>
+        <div class="field"><label>Confirm Password</label><input id="su-pass2" class="input" type="password" maxlength="6" placeholder="abcdef" /></div>
+        <div id="su-error" class="error">Error</div>
+        <div class="actions"><button class="btn soft" data-close="modalSignup">Cancel</button><button id="doSignup" class="btn primary">Create Account</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= Login Modal ======= -->
+  <div id="modalLogin" class="modal">
+    <div class="sheet">
+      <header>Login</header>
+      <div class="body">
+        <div class="field"><label>Username ya Gmail</label><input id="li-user" class="input" placeholder="e.g. user@example.com" /></div>
+        <div class="field"><label>Password</label><input id="li-pass" class="input" type="password" maxlength="6" placeholder="abcdef" /></div>
+        <div id="li-error" class="error">Error</div>
+        <div class="actions"><button class="btn soft" data-close="modalLogin">Cancel</button><button id="doLogin" class="btn primary">Login</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =================== STORAGE HELPERS =================== */
+    const LS_USERS='pg_users_v2';
+    const LS_SESSION='pg_session_v2';
+    const readUsers=()=> JSON.parse(localStorage.getItem(LS_USERS)||'{}');
+    const writeUsers=(obj)=> localStorage.setItem(LS_USERS, JSON.stringify(obj));
+    const getSession=()=> JSON.parse(localStorage.getItem(LS_SESSION)||'null');
+    const setSession=(u)=> localStorage.setItem(LS_SESSION, JSON.stringify(u));
+    const clearSession=()=> localStorage.removeItem(LS_SESSION);
+
+    const validatePassword=(pw)=> /^[A-Za-z]{6}$/.test(pw);
+
+    /* =================== UI REFS =================== */
+    const signupBtn=document.getElementById('signupBtn');
+    const loginBtn=document.getElementById('loginBtn');
+    const logoutBtn=document.getElementById('logoutBtn');
+    const loginNotice=document.getElementById('loginNotice');
+
+    const modalSignup=document.getElementById('modalSignup');
+    const modalLogin=document.getElementById('modalLogin');
+    const suUser=document.getElementById('su-user');
+    const suPass=document.getElementById('su-pass');
+    const suPass2=document.getElementById('su-pass2');
+    const suError=document.getElementById('su-error');
+
+    const liUser=document.getElementById('li-user');
+    const liPass=document.getElementById('li-pass');
+    const liError=document.getElementById('li-error');
+
+    const uploadTabs=document.getElementById('uploadTabs');
+    const galleryTabs=document.getElementById('galleryTabs');
+
+    const gridPhotos=document.getElementById('grid-photos');
+    const gridVideos=document.getElementById('grid-videos');
+    const gridDocs=document.getElementById('grid-docs');
+
+    const overlayImg=document.getElementById('overlayImg');
+    const overlayVid=document.getElementById('overlayVid');
+    const imgView=document.getElementById('imgView');
+    const vidView=document.getElementById('vidView');
+
+    const fab=document.getElementById('fab');
+
+    /* =================== MODAL HELPERS =================== */
+    const openModal=(el)=> el.classList.add('show');
+    const closeModal=(el)=> el.classList.remove('show');
+    document.querySelectorAll('[data-close]').forEach(b=> b.addEventListener('click',()=> closeModal(document.getElementById(b.dataset.close))));
+
+    signupBtn.addEventListener('click',()=> openModal(modalSignup));
+    loginBtn.addEventListener('click',()=> openModal(modalLogin));
+    ;[modalSignup,modalLogin].forEach(m=> m.addEventListener('click',(e)=>{ if(e.target===m) closeModal(m); }));
+
+    /* =================== TABS =================== */
+    let currentTab='photo';
+    function wireTabs(container, prefix){
+      container.querySelectorAll('.tab').forEach(tab=>{
+        tab.addEventListener('click',()=>{
+          container.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+          tab.classList.add('active');
+          const key=tab.dataset.key;
+          if(container===uploadTabs){
+            ['u-photo','u-video','u-doc'].forEach(id=> document.getElementById(id).classList.remove('active'));
+            document.getElementById(`u-${key}`).classList.add('active');
+            currentTab=key; // sync fab target
+          } else {
+            ['g-photo','g-video','g-doc'].forEach(id=> document.getElementById(id).classList.remove('active'));
+            document.getElementById(`g-${key}`).classList.add('active');
+          }
+        })
+      })
+    }
+    wireTabs(uploadTabs);
+    wireTabs(galleryTabs);
+
+    /* =================== AUTH =================== */
+    document.getElementById('doSignup').addEventListener('click',()=>{
+      const u=suUser.value.trim();
+      const p1=suPass.value.trim();
+      const p2=suPass2.value.trim();
+      const users=readUsers();
+      if(!u){ return showErr(suError,'Username/Gmail required'); }
+      if(!validatePassword(p1)){ return showErr(suError,'Password exactly 6 letters (A–Z/a–z) hona chahiye'); }
+      if(p1!==p2){ return showErr(suError,'Passwords match nahi kar rahe'); }
+      if(users[u]){ return showErr(suError,'User already exists. Please login.'); }
+      users[u]={password:p1, data:{photos:[], videos:[], docs:[]}};
+      writeUsers(users); setSession(u); closeModal(modalSignup); toast('Account created. Welcome!'); refreshState();
+      suUser.value=suPass.value=suPass2.value=''; suError.classList.remove('show');
+    });
+
+    document.getElementById('doLogin').addEventListener('click',()=>{
+      const u=liUser.value.trim(); const p=liPass.value.trim(); const users=readUsers();
+      if(!u){ return showErr(liError,'Username/Gmail required'); }
+      if(!users[u]){ return showErr(liError,'User not found. Please signup.'); }
+      if(users[u].password!==p){ return showErr(liError,'Wrong password'); }
+      setSession(u); closeModal(modalLogin); toast('Logged in'); refreshState(); liUser.value=liPass.value=''; liError.classList.remove('show');
+    });
+
+    logoutBtn.addEventListener('click',()=>{ clearSession(); refreshState(); toast('Logged out'); });
+
+    function showErr(el,msg){ el.textContent=msg; el.classList.add('show'); setTimeout(()=> el.classList.remove('show'), 3000); }
+
+    /* =================== DROPZONES =================== */
+    function fileToDataURL(file){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=rej; fr.readAsDataURL(file); }); }
+    function matchAccept(file,accept){ if(accept==='*/*') return true; const acc=accept.split(',').map(s=>s.trim()); return acc.some(a=> file.type.startsWith(a) || (a.startsWith('.') && file.name.toLowerCase().endsWith(a.toLowerCase()))); }
+    function attachDropzone(el,type){
+      const accept=el.getAttribute('data-accept')||'*/*';
+      el.addEventListener('dragover',e=>{ e.preventDefault(); el.classList.add('dragover'); });
+      el.addEventListener('dragleave',()=> el.classList.remove('dragover'));
+      el.addEventListener('drop',async e=>{ e.preventDefault(); el.classList.remove('dragover'); if(!ensureLoggedIn()) return; const files=[...e.dataTransfer.files].filter(f=>matchAccept(f,accept)); await handleFiles(files,type); });
+    }
+
+    attachDropzone(document.querySelector('#u-photo .dropzone'),'photo');
+    attachDropzone(document.querySelector('#u-video .dropzone'),'video');
+    attachDropzone(document.querySelector('#u-doc .dropzone'),'doc');
+
+    // File inputs
+    document.getElementById('file-photo').addEventListener('change',e=> ensureLoggedIn() && handleFiles([...e.target.files],'photo'));
+    document.getElementById('file-video').addEventListener('change',e=> ensureLoggedIn() && handleFiles([...e.target.files],'video'));
+    document.getElementById('file-doc').addEventListener('change',e=> ensureLoggedIn() && handleFiles([...e.target.files],'doc'));
+
+    // FAB quick upload (focuses current tab's input)
+    fab.addEventListener('click',()=>{
+      if(!ensureLoggedIn()) return;
+      const map={photo:'file-photo', video:'file-video', doc:'file-doc'}; document.getElementById(map[currentTab]).click();
+    });
+
+    async function handleFiles(files,type){
+      if(!files || !files.length) return; const user=getSession(); const users=readUsers(); const bucket=users[user].data;
+      for(const f of files){ const dataUrl=await fileToDataURL(f); const item={id: Date.now()+Math.random().toString(36).slice(2), name:f.name, data:dataUrl, ts:Date.now()}; if(type==='photo') bucket.photos.unshift(item); if(type==='video') bucket.videos.unshift(item); if(type==='doc') bucket.docs.unshift(item); }
+      writeUsers(users); renderAll(); toast(`${files.length} ${type}${files.length>1?'s':''} uploaded`);
+    }
+
+    /* =================== RENDERING =================== */
+    function escapeHtml(s){ return s.replace(/[&<>"]+/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[m])); }
+
+    function renderAll(){ renderPhotos(); renderVideos(); renderDocs(); }
+    function tile(inner){ const div=document.createElement('div'); div.className='tile'; div.innerHTML=inner; return div; }
+
+    function renderPhotos(){ gridPhotos.innerHTML=''; const u=getSession(); if(!u) return; const {photos}=readUsers()[u].data; photos.forEach(item=>{ const el=tile(`
+        <img src="${item.data}" alt="${escapeHtml(item.name)}"/>
+        <div class="actions"><button class="icon-btn" data-open>View</button><button class="icon-btn" data-del>Del</button></div>
+        <div class="meta"><span class="muted">${escapeHtml(item.name)}</span><span class="chip">Photo</span></div>`);
+      el.querySelector('[data-open]').addEventListener('click',()=>{ imgView.src=item.data; overlayImg.classList.add('show'); });
+      el.querySelector('[data-del]').addEventListener('click',()=> removeItem('photos',item.id));
+      gridPhotos.appendChild(el); }); }
+
+    function renderVideos(){ gridVideos.innerHTML=''; const u=getSession(); if(!u) return; const {videos}=readUsers()[u].data; videos.forEach(item=>{ const el=tile(`
+        <video src="${item.data}" preload="metadata"></video>
+        <div class="actions"><button class="icon-btn" data-open>Play</button><button class="icon-btn" data-del>Del</button></div>
+        <div class="meta"><span class="muted">${escapeHtml(item.name)}</span><span class="chip">Video</span></div>`);
+      el.querySelector('[data-open]').addEventListener('click',()=>{ vidView.src=item.data; overlayVid.classList.add('show'); vidView.play(); });
+      el.querySelector('[data-del]').addEventListener('click',()=> removeItem('videos',item.id));
+      gridVideos.appendChild(el); }); }
+
+    function renderDocs(){ gridDocs.innerHTML=''; const u=getSession(); if(!u) return; const {docs}=readUsers()[u].data; docs.forEach(item=>{ const el=tile(`
+        <div style="display:flex; align-items:center; gap:12px; padding:14px">
+          <div style="width:48px; height:48px; border-radius:12px; background:linear-gradient(135deg,var(--glow1),var(--glow2)); display:flex; align-items:center; justify-content:center; font-weight:900; color:#0A0F14;">${docExt(item.name)}</div>
+          <div style="flex:1; min-width:0">
+            <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${escapeHtml(item.name)}</div>
+            <div class="muted" style="font-size:.85rem">Saved • ${new Date(item.ts).toLocaleString()}</div>
+          </div>
+          <div class="row">
+            <button class="btn soft" data-open>Open</button>
+            <a class="btn primary" download="${escapeHtml(item.name)}" href="${item.data}">Download</a>
+            <button class="btn soft" data-del>Del</button>
+          </div>
+        </div>`);
+      el.querySelector('[data-open]').addEventListener('click',()=>{ const w=window.open(); w.document.write(`<iframe src='${item.data}' style='border:0; width:100%; height:100%'></iframe>`); });
+      el.querySelector('[data-del]').addEventListener('click',()=> removeItem('docs',item.id));
+      gridDocs.appendChild(el); }); }
+
+    function docExt(name){ const n=name.toLowerCase(); if(n.endsWith('.pdf')) return 'PDF'; if(n.endsWith('.doc')||n.endsWith('.docx')) return 'DOC'; if(n.endsWith('.ppt')||n.endsWith('.pptx')) return 'PPT'; if(n.endsWith('.xls')||n.endsWith('.xlsx')) return 'XLS'; if(n.endsWith('.txt')) return 'TXT'; return 'DOC'; }
+
+    function removeItem(kind,id){ const u=getSession(); const users=readUsers(); const list=users[u].data[kind]; const idx=list.findIndex(x=>x.id===id); if(idx>-1){ list.splice(idx,1); writeUsers(users); renderAll(); toast('Deleted'); } }
+
+    /* =================== OVERLAYS CLOSE =================== */
+    document.getElementById('closeImg').addEventListener('click',()=>{ overlayImg.classList.remove('show'); imgView.src=''; });
+    document.getElementById('closeVid').addEventListener('click',()=>{ overlayVid.classList.remove('show'); vidView.pause(); vidView.src=''; });
+    overlayImg.addEventListener('click',e=>{ if(e.target===overlayImg){ overlayImg.classList.remove('show'); imgView.src=''; } });
+    overlayVid.addEventListener('click',e=>{ if(e.target===overlayVid){ overlayVid.classList.remove('show'); vidView.pause(); vidView.src=''; } });
+
+    /* =================== STATE =================== */
+    function ensureLoggedIn(){ const u=getSession(); if(!u){ toast('Please login/signup first'); return false; } return true; }
+    function refreshState(){ const u=getSession(); const logged=!!u; logoutBtn.classList.toggle('hidden',!logged); loginBtn.classList.toggle('hidden',logged); signupBtn.classList.toggle('hidden',logged); loginNotice.style.display=logged?'none':'block'; renderAll(); }
+
+    /* =================== TOAST =================== */
+    const toaster=document.createElement('div'); Object.assign(toaster.style,{position:'fixed',bottom:'24px',left:'50%',transform:'translateX(-50%)',zIndex:2000}); document.body.appendChild(toaster);
+    function toast(msg){ const t=document.createElement('div'); t.textContent=msg; t.style.cssText=`margin-top:8px; padding:10px 14px; color:#0A0F14; font-weight:900; border-radius:999px; background:linear-gradient(135deg,var(--glow1),var(--glow2)); box-shadow:${getComputedStyle(document.documentElement).getPropertyValue('--shadow')}`; toaster.appendChild(t); setTimeout(()=>{ t.style.transition='opacity .3s ease, transform .3s ease'; t.style.opacity='0'; t.style.transform='translateY(6px)'; }, 1600); setTimeout(()=> t.remove(), 2000); }
+
+    // ======= INIT =======
+    refreshState();
+  </script>
+</body>
+</html>
